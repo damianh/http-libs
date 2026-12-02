@@ -2,6 +2,8 @@
 // See LICENSE in the project root for license information.
 
 using System.Collections.Concurrent;
+using System.Collections.Frozen;
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using SsrfProtection.App;
 using SsrfProtection.ServiceDefaults;
@@ -12,8 +14,14 @@ builder.AddServiceDefaults();
 var proxyUrl = builder.Configuration["Proxy:Url"] ?? "http://localhost:8080";
 var proxyPassword = builder.Configuration["Proxy:Password"] ?? "change-me";
 var proxyUri = new Uri(proxyUrl, UriKind.Absolute);
+var configuredTenants = builder.Configuration.GetSection("Tenants").Get<string[]>();
+var allowedTenants = configuredTenants is { Length: > 0 }
+    ? configuredTenants
+    : ["tenant-a", "tenant-b", "tenant-open"];
 
-builder.Services.AddSingleton(new TenantHttpClientFactory(proxyUri, proxyPassword));
+var fetchTimeout = TimeSpan.FromSeconds(15);
+
+builder.Services.AddSingleton(new TenantHttpClientFactory(proxyUri, proxyPassword, allowedTenants));
 
 var app = builder.Build();
 
@@ -36,33 +44,30 @@ app.MapGet("/fetch", async (
         });
     }
 
-    var client = clientFactory.GetClient(effectiveTenant);
+    if (!clientFactory.TryGetClient(effectiveTenant, out var client))
+    {
+        return Results.BadRequest(new
+        {
+            error = $"Unknown tenant '{effectiveTenant}'.",
+            allowedTenants = clientFactory.AllowedTenants,
+        });
+    }
+
+    // One deadline governs both receiving headers and reading the preview body, because
+    // HttpClient.Timeout stops once ResponseHeadersRead completes.
+    using var deadlineCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+    deadlineCts.CancelAfter(fetchTimeout);
 
     try
     {
-        using var response = await client.GetAsync(targetUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        using var response = await client.GetAsync(
+            targetUri,
+            HttpCompletionOption.ResponseHeadersRead,
+            deadlineCts.Token);
 
-        if (ProxyStatusParser.TryParse(response.Headers, out var proxyStatus) && proxyStatus.Error is not null)
-        {
-            logger.LogWarning(
-                "Egress proxy {Proxy} blocked {Url} for {Tenant} with {StatusCode} ({ProxyError})",
-                proxyStatus.Proxy,
-                targetUri,
-                effectiveTenant,
-                (int)response.StatusCode,
-                proxyStatus.Error);
-
-            return Results.Json(
-                new
-                {
-                    tenant = effectiveTenant,
-                    url = targetUri.AbsoluteUri,
-                    blockedByProxy = true,
-                    statusCode = (int)response.StatusCode,
-                    proxyStatus,
-                },
-                statusCode: (int)response.StatusCode);
-        }
+        // Proxy-Status is forwarded unchanged from origins on http:// responses, so treat it
+        // as unverified diagnostic metadata unless the proxy establishes its provenance.
+        ProxyStatusParser.TryParse(response.Headers, out var proxyStatus);
 
         if (response.StatusCode == HttpStatusCode.ProxyAuthenticationRequired)
         {
@@ -78,7 +83,29 @@ app.MapGet("/fetch", async (
                 statusCode: (int)response.StatusCode);
         }
 
-        var preview = await ReadBodyPreviewAsync(response.Content, maxBytes: 2048, cancellationToken);
+        if (!response.IsSuccessStatusCode && proxyStatus?.Error is not null)
+        {
+            logger.LogInformation(
+                "Response {StatusCode} for {Url} (tenant {Tenant}) included unverified Proxy-Status {Proxy} ({ProxyError})",
+                (int)response.StatusCode,
+                targetUri,
+                effectiveTenant,
+                proxyStatus.Proxy,
+                proxyStatus.Error);
+
+            return Results.Json(
+                new
+                {
+                    tenant = effectiveTenant,
+                    url = targetUri.AbsoluteUri,
+                    statusCode = (int)response.StatusCode,
+                    proxyStatusVerified = false,
+                    proxyStatus,
+                },
+                statusCode: (int)response.StatusCode);
+        }
+
+        var preview = await ReadBodyPreviewAsync(response.Content, maxBytes: 2048, deadlineCts.Token);
 
         return Results.Json(new
         {
@@ -88,6 +115,8 @@ app.MapGet("/fetch", async (
             blockedByProxy = false,
             statusCode = (int)response.StatusCode,
             contentType = response.Content.Headers.ContentType?.ToString(),
+            proxyStatusVerified = false,
+            proxyStatus,
             bodyPreview = preview,
         });
     }
@@ -127,7 +156,7 @@ app.MapGet("/fetch", async (
             },
             statusCode: StatusCodes.Status502BadGateway);
     }
-    catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
+    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
     {
         return Results.Json(
             new
@@ -166,26 +195,59 @@ static async Task<string> ReadBodyPreviewAsync(HttpContent content, int maxBytes
     return totalRead == maxBytes ? text + "..." : text;
 }
 
-sealed class TenantHttpClientFactory(Uri proxyUri, string proxyPassword) : IDisposable
+/// <summary>
+/// An <see cref="IWebProxy"/> that never bypasses any destination, including loopback addresses.
+/// <see cref="WebProxy"/> bypasses loopback even when <see cref="WebProxy.BypassProxyOnLocal"/> is <see langword="false"/>.
+/// </summary>
+sealed class AlwaysProxy(Uri proxyUri, ICredentials? credentials = null) : IWebProxy
 {
+    public ICredentials? Credentials { get; set; } = credentials;
+
+    public Uri GetProxy(Uri destination) => proxyUri;
+
+    public bool IsBypassed(Uri host) => false;
+}
+
+sealed class TenantHttpClientFactory : IDisposable
+{
+    private readonly Uri _proxyUri;
+    private readonly string _proxyPassword;
+    private readonly FrozenSet<string> _allowedTenants;
     private readonly ConcurrentDictionary<string, HttpClient> _clients = new(StringComparer.OrdinalIgnoreCase);
 
-    public HttpClient GetClient(string tenant) =>
-        _clients.GetOrAdd(tenant, CreateClient);
+    public TenantHttpClientFactory(Uri proxyUri, string proxyPassword, IEnumerable<string> allowedTenants)
+    {
+        _proxyUri = proxyUri;
+        _proxyPassword = proxyPassword;
+        _allowedTenants = allowedTenants
+            .Where(static t => !string.IsNullOrWhiteSpace(t))
+            .Select(static t => t.Trim())
+            .ToFrozenSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public IReadOnlyCollection<string> AllowedTenants => _allowedTenants;
+
+    public bool TryGetClient(string tenant, [NotNullWhen(true)] out HttpClient? client)
+    {
+        if (!_allowedTenants.Contains(tenant))
+        {
+            client = null;
+            return false;
+        }
+
+        client = _clients.GetOrAdd(tenant, CreateClient);
+        return true;
+    }
 
     private HttpClient CreateClient(string tenant)
     {
         var handler = new SocketsHttpHandler
         {
             UseProxy = true,
-            Proxy = new WebProxy(proxyUri)
-            {
-                // Critical for SSRF protection: WebProxy bypasses localhost/loopback addresses
-                // when BypassProxyOnLocal is true. Keep it false so local targets still go
-                // through the egress proxy and are blocked by its destination policy.
-                BypassProxyOnLocal = false,
-                Credentials = new NetworkCredential(tenant, proxyPassword),
-            },
+            // Critical for SSRF protection: WebProxy bypasses loopback addresses even when
+            // BypassProxyOnLocal is false. AlwaysProxy ensures every target (including
+            // loopback and redirect destinations) traverses the egress proxy.
+            Proxy = new AlwaysProxy(_proxyUri, new NetworkCredential(tenant, _proxyPassword)),
             // Redirects still traverse the same proxy, so a 302 from an allowed origin
             // to an internal/metadata address is blocked on the redirect hop.
             AllowAutoRedirect = true,
@@ -195,7 +257,9 @@ sealed class TenantHttpClientFactory(Uri proxyUri, string proxyPassword) : IDisp
 
         var client = new HttpClient(handler, disposeHandler: true)
         {
-            Timeout = TimeSpan.FromSeconds(15),
+            // Governed by the linked per-request deadline CancellationTokenSource so headers
+            // and body reads share a single overall timeout.
+            Timeout = Timeout.InfiniteTimeSpan,
         };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("SsrfProtectionSample/1.0");
         return client;

@@ -4,7 +4,7 @@ This sample demonstrates routing untrusted outbound HTTP requests (webhooks, URL
 
 ## Architecture
 
-- **`SsrfProtection.App`** (`localhost:5100`) — accepts a user-supplied URL (`GET /fetch?url=...&tenant=...`) and fetches it using an `HttpClient` forced through the egress proxy (`WebProxy.BypassProxyOnLocal = false`). Parses RFC 9209 `Proxy-Status` headers with `DamianH.Http.StructuredFieldValues` and reports `CONNECT` tunnel rejections cleanly.
+- **`SsrfProtection.App`** (`localhost:5100`) — accepts a user-supplied URL (`GET /fetch?url=...&tenant=...`) and fetches it using an `HttpClient` forced through the egress proxy via a custom `IWebProxy` whose `IsBypassed` always returns `false` (`AlwaysProxy`). Parses RFC 9209 `Proxy-Status` headers as unverified diagnostic metadata with `DamianH.Http.StructuredFieldValues` and reports `CONNECT` tunnel rejections cleanly.
 - **`SsrfProtection.Proxy`** (`localhost:8080`) — `DamianH.Http.ForwardProxy` with secure-by-default SSRF rules (`BlockNonPublicAddresses = true`, ports `80` and `443` only), per-tenant `ProxyBasic` authentication, and a dynamic per-tenant host allowlist implemented with `IForwardProxyDestinationFilter`.
 - **`SsrfProtection.InternalApi`** (`localhost:5101`) — simulates an internal corporate API and cloud instance metadata endpoint that is reachable directly from the host, proving the egress proxy blocks access to it.
 - **`SsrfProtection.AppHost`** — Aspire 17 host wiring all three processes together with OpenTelemetry metrics (`DamianH.Http.ForwardProxy`) and traces in the Aspire dashboard.
@@ -13,9 +13,9 @@ This sample demonstrates routing untrusted outbound HTTP requests (webhooks, URL
 
 ## Key .NET SSRF details shown
 
-1. **Disable local proxy bypass (`BypassProxyOnLocal = false`):** By default, `WebProxy` bypasses `localhost`/loopback targets when `BypassProxyOnLocal` is `true`, which lets loopback SSRF bypass the proxy entirely.
+1. **Never bypass loopback (`IWebProxy.IsBypassed => false`):** `System.Net.WebProxy` bypasses loopback addresses (`127.0.0.1`, `localhost`, `[::1]`) even when `BypassProxyOnLocal = false`, letting loopback and redirect-to-loopback targets reach internal host services directly. Use a custom `IWebProxy` (like `AlwaysProxy`) whose `IsBypassed` always returns `false` and whose `GetProxy` always returns the egress proxy URI.
 2. **Post-DNS IP blocking:** `DamianH.Http.ForwardProxy` resolves DNS, validates every resolved IP against `BlockNonPublicAddresses` (blocking loopback, RFC 1918 private ranges, and cloud metadata endpoints `169.254.169.254` / `fd00:ec2::254`), and connects directly to that validated IP to prevent DNS rebinding.
-3. **`http://` vs. `https://` `CONNECT` error visibility:** For plain `http://` requests, `HttpClient` receives the proxy's `403` response and RFC 9209 `Proxy-Status` header directly, which `ProxyStatusParser` parses via `StructuredFieldParser.ParseList`. For `https://` requests, `SocketsHttpHandler` throws `HttpRequestException` with `HttpRequestError.ProxyTunnelError` and does not surface `CONNECT` response headers — check the proxy's logs and metrics for the exact reason.
+3. **`http://` vs. `https://` `CONNECT` error visibility:** For plain `http://` requests, `HttpClient` receives the proxy's `403` response and RFC 9209 `Proxy-Status` header directly, which `ProxyStatusParser` parses via `StructuredFieldParser.ParseList`. Because origin `Proxy-Status` headers are forwarded unchanged, treat parsed `Proxy-Status` values as unverified diagnostic metadata unless the proxy strips origin headers. For `https://` requests, `SocketsHttpHandler` throws `HttpRequestException` with `HttpRequestError.ProxyTunnelError` and does not surface `CONNECT` response headers — check the proxy's logs and metrics for the exact reason.
 4. **Redirect-based SSRF:** Because `HttpClient` follows `3xx` redirects through the same proxy, a redirect from an allowed public origin to an internal or cloud-metadata address is blocked automatically on the redirect hop.
 
 ## Run with Aspire
@@ -70,7 +70,7 @@ Returns `200 OK` with simulated internal data.
 curl -i "http://localhost:5100/fetch?url=http://127.0.0.1:5101/secrets"
 ```
 
-Returns `403 Forbidden` with `blockedByProxy: true` and parsed `Proxy-Status` `error: "http_request_denied"` because port `5101` is not in `AllowedHttpPorts` (`{ 80 }`).
+Returns `403 Forbidden` with parsed `Proxy-Status` `error: "http_request_denied"` (`proxyStatusVerified: false`) because port `5101` is not in `AllowedHttpPorts` (`{ 80 }`).
 
 ### 3. Blocked by cloud metadata IP rule (`destination_ip_prohibited`)
 
@@ -88,7 +88,7 @@ Using `tenant-open` (whose host filter is `*`, representing an arbitrary webhook
 curl -i "http://localhost:5100/fetch?tenant=tenant-open&url=http://localhost/"
 ```
 
-Even though `localhost` passes the host allowlist, `BypassProxyOnLocal = false` sends it to the proxy, which resolves `localhost` to loopback (`127.0.0.1` / `::1`) and rejects it with `403 Forbidden` and `Proxy-Status` `error: "destination_ip_prohibited"`.
+Even though `localhost` passes the host allowlist, `AlwaysProxy` (`IsBypassed => false`) sends it to the proxy, which resolves `localhost` to loopback (`127.0.0.1` / `::1`) and rejects it with `403 Forbidden` and `Proxy-Status` `error: "destination_ip_prohibited"`.
 
 ### 5. Per-tenant dynamic allowlist (`IForwardProxyDestinationFilter`)
 
@@ -120,7 +120,7 @@ curl -i "http://localhost:5100/fetch?tenant=tenant-a&url=https://api.github.com/
 curl -i "http://localhost:5100/fetch?tenant=tenant-a&url=http://httpbin.org/redirect-to?url=http://169.254.169.254/latest/meta-data/"
 ```
 
-Returns `403 Forbidden` with `blockedByProxy: true` and `Proxy-Status` `error: "destination_ip_prohibited"`.
+Returns `403 Forbidden` with parsed `Proxy-Status` `error: "destination_ip_prohibited"` (`proxyStatusVerified: false`).
 
 ## Further reading
 
