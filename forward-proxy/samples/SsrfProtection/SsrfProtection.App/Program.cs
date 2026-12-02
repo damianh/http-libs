@@ -14,9 +14,9 @@ builder.AddServiceDefaults();
 var proxyUrl = builder.Configuration["Proxy:Url"] ?? "http://localhost:8080";
 var proxyPassword = builder.Configuration["Proxy:Password"] ?? "change-me";
 var proxyUri = new Uri(proxyUrl, UriKind.Absolute);
-var configuredTenants = builder.Configuration.GetSection("Tenants").Get<string[]>();
-var allowedTenants = configuredTenants is { Length: > 0 }
-    ? configuredTenants
+var tenantsSection = builder.Configuration.GetSection("Tenants");
+var allowedTenants = tenantsSection.Exists()
+    ? tenantsSection.Get<string[]>() ?? []
     : ["tenant-a", "tenant-b", "tenant-open"];
 
 var fetchTimeout = TimeSpan.FromSeconds(15);
@@ -244,6 +244,8 @@ sealed class TenantHttpClientFactory : IDisposable
         var handler = new SocketsHttpHandler
         {
             UseProxy = true,
+            // Stateless untrusted fetches must not persist or replay origin cookies across callers.
+            UseCookies = false,
             // Critical for SSRF protection: WebProxy bypasses loopback addresses even when
             // BypassProxyOnLocal is false. AlwaysProxy ensures every target (including
             // loopback and redirect destinations) traverses the egress proxy.

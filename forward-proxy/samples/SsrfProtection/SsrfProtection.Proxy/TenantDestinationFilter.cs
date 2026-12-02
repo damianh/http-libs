@@ -27,16 +27,15 @@ public sealed class TenantAllowlistStore : ITenantAllowlistStore
     {
         var configured = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
         var section = configuration.GetSection("Tenants");
-        foreach (var child in section.GetChildren())
+        if (section.Exists())
         {
-            var hosts = child.GetSection("AllowedHosts").Get<string[]>();
-            if (hosts is { Length: > 0 })
+            foreach (var child in section.GetChildren())
             {
+                var hosts = child.GetSection("AllowedHosts").Get<string[]>() ?? [];
                 configured[child.Key] = NormalizePatterns(hosts);
             }
         }
-
-        if (configured.Count == 0)
+        else
         {
             configured["tenant-a"] = NormalizePatterns(["example.com", "httpbin.org"]);
             configured["tenant-b"] = NormalizePatterns(["api.github.com", "*.github.com"]);
