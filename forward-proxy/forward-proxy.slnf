@@ -10,7 +10,12 @@
       "forward-proxy\\samples\\EstInterception\\EstInterception.AppHost\\EstInterception.AppHost.csproj",
       "forward-proxy\\samples\\EstInterception\\EstInterception.CaHost\\EstInterception.CaHost.csproj",
       "forward-proxy\\samples\\EstInterception\\EstInterception.Proxy\\EstInterception.Proxy.csproj",
-      "forward-proxy\\samples\\EstInterception\\EstInterception.ServiceDefaults\\EstInterception.ServiceDefaults.csproj"
+      "forward-proxy\\samples\\EstInterception\\EstInterception.ServiceDefaults\\EstInterception.ServiceDefaults.csproj",
+      "forward-proxy\\samples\\SsrfProtection\\SsrfProtection.AppHost\\SsrfProtection.AppHost.csproj",
+      "forward-proxy\\samples\\SsrfProtection\\SsrfProtection.App\\SsrfProtection.App.csproj",
+      "forward-proxy\\samples\\SsrfProtection\\SsrfProtection.InternalApi\\SsrfProtection.InternalApi.csproj",
+      "forward-proxy\\samples\\SsrfProtection\\SsrfProtection.Proxy\\SsrfProtection.Proxy.csproj",
+      "forward-proxy\\samples\\SsrfProtection\\SsrfProtection.ServiceDefaults\\SsrfProtection.ServiceDefaults.csproj"
     ]
   }
 }

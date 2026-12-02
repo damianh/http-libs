@@ -98,6 +98,11 @@ For HTTP/1.1 `CONNECT`, `context` is a synthetic `HttpContext` built from the
 `User` and `RequestServices` are available. There is no request body and the
 response is controlled by the proxy.
 
+The [SSRF protection sample](https://github.com/damianh/http-libs/tree/main/forward-proxy/samples/SsrfProtection)
+shows an ASP.NET Core caller app routing untrusted outbound requests through
+the proxy with per-tenant `IForwardProxyDestinationFilter` rules and RFC 9209
+`Proxy-Status` handling.
+
 ## Timeouts and limits
 
 | Option | Default | Purpose |

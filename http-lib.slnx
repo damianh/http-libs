@@ -24,6 +24,11 @@
     <Project Path="forward-proxy/samples/EstInterception/EstInterception.CaHost/EstInterception.CaHost.csproj" />
     <Project Path="forward-proxy/samples/EstInterception/EstInterception.Proxy/EstInterception.Proxy.csproj" />
     <Project Path="forward-proxy/samples/EstInterception/EstInterception.ServiceDefaults/EstInterception.ServiceDefaults.csproj" />
+    <Project Path="forward-proxy/samples/SsrfProtection/SsrfProtection.AppHost/SsrfProtection.AppHost.csproj" />
+    <Project Path="forward-proxy/samples/SsrfProtection/SsrfProtection.App/SsrfProtection.App.csproj" />
+    <Project Path="forward-proxy/samples/SsrfProtection/SsrfProtection.InternalApi/SsrfProtection.InternalApi.csproj" />
+    <Project Path="forward-proxy/samples/SsrfProtection/SsrfProtection.Proxy/SsrfProtection.Proxy.csproj" />
+    <Project Path="forward-proxy/samples/SsrfProtection/SsrfProtection.ServiceDefaults/SsrfProtection.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/forward-proxy/conformance/">
     <Project Path="forward-proxy/conformance/ForwardProxyConformance/ForwardProxyConformance.csproj" />
