@@ -77,3 +77,9 @@ it** and logs a warning at startup. Never expose an open proxy to the internet.
 - [Deployment safety](https://damianh.github.io/http-libs/docs/forward-proxy/deployment-safety/)
 - [RFC coverage](https://damianh.github.io/http-libs/docs/forward-proxy/rfc-coverage/)
 - [HTTP/1.1 conformance fixtures](https://damianh.github.io/http-libs/docs/forward-proxy/conformance/)
+
+## Samples
+
+- [ForwardProxySample](https://github.com/damianh/http-libs/tree/main/forward-proxy/samples/ForwardProxySample) — minimal Basic-authenticated proxy with optional TLS interception.
+- [EstInterception](https://github.com/damianh/http-libs/tree/main/forward-proxy/samples/EstInterception) — Aspire sample separating the interception CA into an EST certificate service.
+- [SsrfProtection](https://github.com/damianh/http-libs/tree/main/forward-proxy/samples/SsrfProtection) — Aspire sample routing untrusted outbound `HttpClient` requests through an SSRF-hardened egress proxy with per-tenant allowlists and `Proxy-Status` parsing.

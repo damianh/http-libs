@@ -26,7 +26,13 @@ the proxy must reach internal services, add only the needed ranges to
 
 The proxy also refuses `localhost` and other names resolving to blocked
 addresses, so it cannot be used to reach the host's other loopback services or
-loop back into itself.
+loop back into itself. When routing .NET `HttpClient` traffic through the proxy
+for SSRF protection, do not rely on `WebProxy` (it bypasses loopback even with
+`BypassProxyOnLocal = false`); instead supply a custom `IWebProxy` whose
+`IsBypassed` always returns `false` and whose `GetProxy` always returns the
+egress proxy URI. See the
+[SSRF protection sample](https://github.com/damianh/http-libs/tree/main/forward-proxy/samples/SsrfProtection)
+for a complete Aspire walkthrough.
 
 ## Restrict ports
 
