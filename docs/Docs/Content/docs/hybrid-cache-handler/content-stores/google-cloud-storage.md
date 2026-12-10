@@ -10,7 +10,7 @@ section: HTTP cache content stores
 
 `DamianH.Http.HybridCacheHandler.ContentStore.GoogleCloudStorage` targets `net10.0`, `net11.0`,
 `netstandard2.0`, and `net472` (.NET Framework 4.7.2+)
-and uses the official `Google.Cloud.Storage.V1` **4.15.0** SDK. It depends on the
+and uses the official `Google.Cloud.Storage.V1` **5.1.0** SDK. It depends on the
 content-store abstractions, not the HTTP handler. Its independent release tag
 prefix is `cache-gcs-v`.
 
@@ -58,11 +58,10 @@ credentials, retry settings, access controls, or lifecycle rules. See
   The adapter uploads a fixed-length view and leaves the caller's stream open.
   The caller must not mutate the stream during the awaited upload.
 - Uploads use the SDK's resumable upload with 256 KiB chunks and
-  `DeleteAndThrow` checksum validation. A finalized upload is published atomically
-  by GCS; no partially uploaded object is readable. SDK checksum validation occurs
-  after finalization and deletes a corrupt object on failure, so a validation
-  failure can briefly leave a finalized object visible. Deletion can itself fail,
-  for example due to permissions; the SDK exception retains those details.
+  `RejectAndThrow` checksum validation. A finalized upload is published atomically
+  by GCS; no partially uploaded object is readable. GCS validates the object hash
+  during upload and rejects a mismatch before the object is created, so a corrupt
+  upload never becomes visible and no compensating delete is needed.
   Recognized API/transport/checksum upload failures are wrapped in
   `HttpCacheContentStoreException`.
 - Bytes are opaque `application/octet-stream`: **no `ContentEncoding` metadata**

@@ -89,19 +89,18 @@ internal sealed class UnavailableCsrTemplateLoader : ICsrTemplateLoader
         Task.FromResult(CsrAttributesResponse.Unavailable());
 }
 
-internal sealed class ProxyHostValidation(IReadOnlySet<string> allowedHosts) : IValidateCertificateRequests
+internal sealed class ProxyHostValidation(IReadOnlySet<string> allowedHosts) : IValidateCertificateRequests<PreIssuingContext>
 {
-    public Task<string?> Validate(
-        CertificateRequest request,
-        string? profile,
-        ClaimsIdentity? requestor,
-        X509Certificate2? reenrollingFrom = null,
-        CancellationToken cancellationToken = default)
+    public uint ValidationOrder => uint.MaxValue;
+
+    public Task<ValidationResult> Validate(PreIssuingContext context, CancellationToken cancellationToken = default)
     {
+        var request = context.Request;
+        var requestor = context.Requestor;
         var sanExtension = request.CertificateExtensions.SingleOrDefault(static extension => extension.Oid?.Value == "2.5.29.17");
         if (sanExtension is null)
         {
-            return Task.FromResult<string?>("A subject alternative name is required.");
+            return Task.FromResult(ValidationResult.Error("A subject alternative name is required."));
         }
 
         var san = new X509SubjectAlternativeNameExtension(sanExtension.RawData, sanExtension.Critical);
@@ -114,12 +113,12 @@ internal sealed class ProxyHostValidation(IReadOnlySet<string> allowedHosts) : I
             && names.Contains("ca-host", StringComparer.OrdinalIgnoreCase);
         if (requestor?.Name != "proxy" && !serverCertificateRequest)
         {
-            return Task.FromResult<string?>("Only the proxy enrollment identity may request certificates.");
+            return Task.FromResult(ValidationResult.Error("Only the proxy enrollment identity may request certificates."));
         }
 
         if (!serverCertificateRequest && (names.Length == 0 || names.Any(host => !allowedHosts.Contains(host))))
         {
-            return Task.FromResult<string?>("The requested subject alternative name is not allowed.");
+            return Task.FromResult(ValidationResult.Error("The requested subject alternative name is not allowed."));
         }
 
         var commonName = request.SubjectName.EnumerateRelativeDistinguishedNames()
@@ -131,10 +130,10 @@ internal sealed class ProxyHostValidation(IReadOnlySet<string> allowedHosts) : I
                 ? !string.Equals(commonName, "localhost", StringComparison.OrdinalIgnoreCase)
                 : names.Any(name => !string.Equals(name, commonName, StringComparison.OrdinalIgnoreCase))))
         {
-            return Task.FromResult<string?>("The common name must match every subject alternative name.");
+            return Task.FromResult(ValidationResult.Error("The common name must match every subject alternative name."));
         }
 
-        return Task.FromResult<string?>(null);
+        return Task.FromResult(ValidationResult.Passed);
     }
 }
 

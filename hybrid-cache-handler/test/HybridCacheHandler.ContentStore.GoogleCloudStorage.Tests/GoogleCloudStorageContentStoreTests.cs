@@ -35,7 +35,7 @@ public class GoogleCloudStorageContentStoreTests
         client.LastUpload!.ContentEncoding.ShouldBeNull();
         client.LastUpload.ContentType.ShouldBe("application/octet-stream");
         client.LastUploadOptions!.ChunkSize.ShouldBe(UploadObjectOptions.MinimumChunkSize);
-        client.LastUploadOptions.UploadValidationMode.ShouldBe(UploadValidationMode.DeleteAndThrow);
+        client.LastUploadOptions.UploadValidationMode.ShouldBe(UploadValidationMode.RejectAndThrow);
         await using var read = (await store.OpenReadAsync("key", CancellationToken.None))!;
         read.CanSeek.ShouldBeFalse();
         (await ReadAll(read)).ShouldBe(bytes);
@@ -187,19 +187,6 @@ public class GoogleCloudStorageContentStoreTests
         error.InnerException.ShouldBeSameAs(client.UploadError);
         replacement.CanRead.ShouldBeTrue();
         client.Objects.Single().Value.ShouldBe(new byte[] { 1 });
-    }
-
-    [Fact]
-    public async Task UploadValidationFailureKeepsOriginalDetails()
-    {
-        var expected = new UploadValidationException("AAAAAA==", new StorageObject(),
-            new AggregateException(ApiError(HttpStatusCode.Forbidden)));
-        var client = new FakeStorageClient { UploadError = expected };
-        using var source = new MemoryStream([1]);
-        var error = await Should.ThrowAsync<HttpCacheContentStoreException>(() =>
-            Create(client).WriteAsync("key", source, 1, null, CancellationToken.None).AsTask());
-        error.InnerException.ShouldBeSameAs(expected);
-        source.CanRead.ShouldBeTrue();
     }
 
     [Fact]

@@ -31,8 +31,8 @@ Every baseline fixture must be present. Exact reviewed legacy header-format
 exceptions do not inflate raw pass counts or apply to modern runs. Only full
 modern runs may update `expected-results.json` with `-Update`/`--update`.
 
-HybridCache 10.8.0's upstream `net472` unsupported/untested warning remains
-applicable and visible. Windows generally executes these targets on Framework
+HybridCache 10.11.1 no longer emits the upstream `net472` unsupported-target
+warning, but these runs do not change Microsoft's support policy. Windows generally executes these targets on Framework
 4.8, not an actual 4.7.2 runtime. These runs are not conformance certification.
 Complete initial clone/install and builds before parallel local runs.
 

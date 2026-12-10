@@ -27,8 +27,8 @@ Older-target headers can be normalized by public enumeration. Framework apps
 should enable automatic binding redirects and use `HttpClientHandler` with
 GZip/Deflate decompression instead of the modern handler example below.
 
-**Upstream support warning:** HybridCache 10.8.0 warns that `net472` is
-unsupported/untested upstream. That warning is not suppressed; this repository's
+**Upstream support:** HybridCache 10.11.1 ships a .NET Framework 4.6.2 asset
+and no longer emits the `net472` unsupported-target warning; this repository's
 coverage does not change Microsoft's support policy. Framework tests run on
 the installed Windows runtime, commonly 4.8, not necessarily an actual 4.7.2 runtime.
 See [framework compatibility](https://damianh.github.io/http-libs/docs/hybrid-cache-handler/compatibility/).
