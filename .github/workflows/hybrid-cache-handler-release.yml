@@ -19,6 +19,10 @@ on:
         description: 'Version number (x.y.z or x.y.z-prerelease.1)'
         required: true
         type: string
+      expected-commit:
+        description: 'Full commit SHA to release; fails rather than replacing an existing tag'
+        required: false
+        type: string
 
 jobs:
   select-package:
@@ -65,5 +69,6 @@ jobs:
       artifact-directory: ${{ needs.select-package.outputs.artifact-directory }}
       changelog-paths: ${{ needs.select-package.outputs.changelog-paths }}
       version: ${{ inputs.version }}
+      expected-commit: ${{ inputs.expected-commit }}
     secrets:
       NUGET_ORG_APIKEY: ${{ secrets.NUGET_ORG_APIKEY }}
