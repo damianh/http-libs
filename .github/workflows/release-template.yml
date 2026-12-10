@@ -19,6 +19,10 @@ on:
         description: "Version number (x.y.z or x.y.z-prerelease.1)"
         required: true
         type: string
+      expected-commit:
+        description: "Full commit SHA to release; fails if the checkout differs or the release tag already exists"
+        required: false
+        type: string
       pack-target:
         description: "build.cs target for only the selected package"
         required: false
@@ -50,10 +54,37 @@ jobs:
     permissions:
       contents: write
     timeout-minutes: 30
+    env:
+      RELEASE_VERSION: ${{ inputs.version }}
+      RELEASE_TAG: ${{ inputs.tag-prefix }}${{ inputs.version }}
+      EXPECTED_COMMIT: ${{ inputs.expected-commit }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Validate release inputs
+        shell: bash
+        run: |
+          if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+\.[0-9]+)?$ ]]; then
+            echo "Invalid version format. Expected: x.y.z or x.y.z-prerelease.1"
+            exit 1
+          fi
+          if [[ -n "$EXPECTED_COMMIT" ]]; then
+            if [[ ! "$EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "Expected commit must be a full lowercase commit SHA"
+              exit 1
+            fi
+            actual_commit=$(git rev-parse HEAD)
+            if [[ "$actual_commit" != "$EXPECTED_COMMIT" ]]; then
+              echo "Expected commit $EXPECTED_COMMIT but checked out $actual_commit"
+              exit 1
+            fi
+            if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+              echo "Release tag $RELEASE_TAG already exists; refusing to replace it"
+              exit 1
+            fi
+          fi
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -62,29 +93,23 @@ jobs:
             10.0.x
             11.0.x
 
-      - name: Validate version format
-        run: |
-          if ! echo "${{ inputs.version }}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+\.[0-9]+)?$'; then
-            echo "Invalid version format. Expected: x.y.z or x.y.z-prerelease.1"
-            exit 1
-          fi
-
       - name: Remove existing tag if present
+        if: inputs.expected-commit == ''
         run: |
-          TAG="${{ inputs.tag-prefix }}${{ inputs.version }}"
-          if git rev-parse "$TAG" >/dev/null 2>&1; then
-            echo "Tag $TAG exists, removing it"
-            git tag -d "$TAG"
-            git push origin ":refs/tags/$TAG" || true
+          if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
+            echo "Tag $RELEASE_TAG exists, removing it"
+            git tag -d "$RELEASE_TAG"
+            git push origin ":refs/tags/$RELEASE_TAG" || true
           fi
 
       - name: Create and push tag
+        env:
+          PACKAGE: ${{ inputs.package }}
         run: |
-          TAG="${{ inputs.tag-prefix }}${{ inputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "$TAG" -m "Release ${{ inputs.package }} ${{ inputs.version }}"
-          git push origin "$TAG"
+          git tag -a "$RELEASE_TAG" -m "Release $PACKAGE $RELEASE_VERSION"
+          git push origin "refs/tags/$RELEASE_TAG"
 
       - name: Pack NuGet package
         # Runs after tagging so MinVer derives the package version from the new tag.

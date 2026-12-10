@@ -150,5 +150,5 @@ Build targets are `pack-handler`, `pack-contentstore`, `pack-azureblob`, `pack-s
 `pack-gcs`, and `pack-filesystem`; `pack-all` creates the local bundle. The release
 workflow selects one package and publishes only its exact artifact. Consumers
 declare the compatible ContentStore dependency floor through
-`HttpCacheContentStorePackageVersion` (initially `0.1.0`), rather than leaking
+`HttpCacheContentStorePackageVersion` (`1.0.0` for the 1.0 release), rather than leaking
 another project's computed prerelease version.

@@ -100,8 +100,8 @@ exercises all three implementations in default HybridCache and filesystem modes.
 
 ## Package dependency floor
 
-Development ContentStore prereleases can sort below the deliberately released
-dependency floor (`0.1.0`). In that case, the package checker repacks the identical
+Development ContentStore prereleases can sort below the minimum version required
+by the handler and adapters (`1.0.0`). In that case, the package checker repacks the identical
 contract binaries at the floor in a disposable, private feed for consumer testing.
 It does not rewrite original release artifacts or suppress downgrade errors.
 Release ContentStore at the declared floor before releasing its consumers.
