@@ -25,6 +25,6 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
     <InternalsVisibleTo Include="Http.ForwardedHeaders.Tests" />
-    <PackageReference Include="MinVer" Version="7.0.0" PrivateAssets="all" />
+    <PackageReference Include="MinVer" Version="8.0.0" PrivateAssets="all" />
   </ItemGroup>
 </Project>

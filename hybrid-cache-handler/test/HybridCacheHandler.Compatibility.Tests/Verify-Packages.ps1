@@ -111,7 +111,7 @@ try {
         $extra = if ($tfm -eq 'net472') {
             '<Reference Include="System.Net.Http" /><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />'
         } else { '' }
-        $extensionsVersion = if ($tfm -eq 'net11.0') { '11.0.0' } else { '10.0.10' }
+        $extensionsVersion = if ($tfm -eq 'net11.0') { '11.0.1' } else { '10.0.16' }
         $escapedOutput = [Security.SecurityElement]::Escape($output + [IO.Path]::DirectorySeparatorChar)
         @"
 <Project Sdk="Microsoft.NET.Sdk">
