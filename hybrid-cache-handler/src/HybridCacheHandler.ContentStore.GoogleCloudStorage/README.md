@@ -34,8 +34,8 @@ On Framework/Standard 2.0, use `using` on returned streams, or cast to
 `IAsyncDisposable` for async disposal.
 
 Missing-object detection requires `storage.buckets.get` as well as object
-permissions; other failures are not misses. Checksum validation can fail after
-finalization, and its compensating delete can also fail. Retention, unfinished
+permissions; other failures are not misses. GCS rejects checksum mismatches
+during upload, before the object is created. Retention, unfinished
 resumable sessions, versions, and soft-delete costs are operator responsibilities.
 Do not eagerly delete shared bodies. See the guide for exact limits and opt-in
 tests; mock tests do not prove interoperability, alternate-endpoint, or NativeAOT support.

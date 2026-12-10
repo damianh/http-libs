@@ -57,10 +57,10 @@ public sealed class GoogleCloudStorageContentStore : ILargeHttpCacheContentStore
             }, source, new UploadObjectOptions
             {
                 ChunkSize = UploadObjectOptions.MinimumChunkSize,
-                UploadValidationMode = UploadValidationMode.DeleteAndThrow
+                UploadValidationMode = UploadValidationMode.RejectAndThrow
             }, ct).ConfigureAwait(false);
         }
-        catch (Exception exception) when (exception is GoogleApiException or HttpRequestException or UploadValidationException)
+        catch (Exception exception) when (exception is GoogleApiException or HttpRequestException)
         {
             throw new HttpCacheContentStoreException("Google Cloud Storage content upload failed.", exception);
         }
