@@ -9,9 +9,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\EstInterception.ServiceDefaults\EstInterception.ServiceDefaults.csproj" />
+    <!-- OpenCertServer 5 still pulls in 10.0.2 through IdentityModel. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-    <PackageReference Include="OpenCertServer.Ca.Server" Version="3.8.1" />
-    <PackageReference Include="OpenCertServer.Est.Server" Version="3.8.1" />
+    <PackageReference Include="OpenCertServer.Ca.Server" Version="5.0.0" />
+    <PackageReference Include="OpenCertServer.Est.Server" Version="5.0.0" />
   </ItemGroup>
 
 </Project>
