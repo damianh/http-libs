@@ -9,7 +9,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)Compatibility\IO\*.cs" Link="Compatibility\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net472'">
-    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all"
+    <PackageReference Include="PolySharp" Version="1.17.1" PrivateAssets="all"
                       Condition="'$(MSBuildProjectName)' != 'HybridCacheHandler.ContentStore'" />
     <PackageReference Include="System.Threading.Tasks.Extensions" Version="4.6.3" />
   </ItemGroup>

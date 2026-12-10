@@ -25,13 +25,12 @@ async interfaces, `TimeProvider`, memory, and diagnostics where required.
 Cloud adapters retain their existing SDK versions; check the SDK vendors'
 support policies as well as the library target.
 
-**Upstream dependency warning:** `Microsoft.Extensions.Caching.Hybrid` 10.8.0
-contains .NET Standard 2.0 and Framework-compatible assemblies, but its
-`buildTransitive` targets explicitly warn that `net472` is unsupported and
-untested by that package and recommend .NET 8 or later. The warning is not
-suppressed. Downstream compatibility coverage does not change Microsoft's
-support commitment. The ContentStore contracts themselves do not depend on
-HybridCache.
+**Upstream dependency:** `Microsoft.Extensions.Caching.Hybrid` 10.11.1
+contains .NET Standard 2.0 and .NET Framework 4.6.2 assemblies. Unlike 10.8.0,
+it no longer includes `buildTransitive` targets that warn that `net472` is
+unsupported and untested. Downstream compatibility coverage does not change
+Microsoft's support commitment. The ContentStore contracts themselves do not
+depend on HybridCache.
 
 Use the [runtime-specific handler setup](/docs/hybrid-cache-handler/pipeline/):
 `SocketsHttpHandler` on .NET 10, or `HttpClientHandler` with GZip/Deflate

@@ -34,8 +34,9 @@ The handler and all five content-store packages ship `net10.0`, `net11.0`,
 FileDistributedCache is a separate product targeting .NET 10 and .NET 11.
 See [framework compatibility](/docs/hybrid-cache-handler/compatibility/) for
 header normalization, dependency support warnings, and validation coverage.
-HybridCache 10.8.0 warns that `net472` is unsupported/untested upstream; the
-library's compatibility tests do not change that support policy.
+HybridCache 10.11.1 ships a .NET Framework 4.6.2 asset and no longer emits the
+`net472` unsupported-target warning; the library's compatibility tests do not
+change Microsoft's support policy.
 
 ## Quick start (.NET 10 or later)
 

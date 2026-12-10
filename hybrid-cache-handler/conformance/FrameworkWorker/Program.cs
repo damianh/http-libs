@@ -17,7 +17,7 @@ _ = Task.Run(() =>
 });
 var provenance = CacheRuntime.Verify("net472");
 Console.WriteLine(provenance);
-Console.WriteLine("NOTE: HybridCache 10.8.0 does not support/test net472 upstream; this harness deliberately exercises the real legacy DLL.");
+Console.WriteLine("NOTE: This harness deliberately exercises the real HybridCache .NET Framework DLL.");
 var services = new ServiceCollection();
 services.AddLogging(logging => logging.AddConsole().SetMinimumLevel(LogLevel.Warning));
 var fileSystem = bool.Parse(args[1]);

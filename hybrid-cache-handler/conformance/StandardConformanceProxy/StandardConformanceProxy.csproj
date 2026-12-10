@@ -8,8 +8,8 @@
   <ItemGroup>
     <PackageReference Include="Yarp.ReverseProxy" Version="2.3.0" />
     <!-- The net10 host needs the forwarding assemblies referenced by the forced legacy binaries. -->
-    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.10" />
-    <PackageReference Include="Microsoft.Bcl.TimeProvider" Version="10.0.10" />
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.TimeProvider" Version="10.0.16" />
     <ProjectReference Include="..\..\src\HybridCacheHandler\HybridCacheHandler.csproj" />
     <ProjectReference Include="..\..\src\HybridCacheHandler.ContentStore\HybridCacheHandler.ContentStore.csproj" />
     <ProjectReference Include="..\..\src\HybridCacheHandler.ContentStore.FileSystem\HybridCacheHandler.ContentStore.FileSystem.csproj" />

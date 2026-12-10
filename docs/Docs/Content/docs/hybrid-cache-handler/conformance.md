@@ -32,9 +32,9 @@ adapter. The Framework worker also asserts that
 `RuntimeInformation.FrameworkDescription` starts with `.NET Framework`.
 Loading a `net472` assembly on modern .NET does **not** satisfy this harness.
 
-**Upstream support warning:** HybridCache 10.8.0 reports that `net472` is
-unsupported and untested upstream. The warning remains visible in build logs;
-these runs do not change upstream support. See
+**Upstream support:** HybridCache 10.11.1 includes a .NET Framework 4.6.2
+asset and no longer emits the `net472` unsupported-target warning. These runs
+do not change upstream support. See
 [framework compatibility](/docs/hybrid-cache-handler/compatibility/).
 
 ## Run locally
