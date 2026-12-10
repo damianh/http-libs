@@ -23,6 +23,10 @@ on:
         description: "Full commit SHA to release; fails if the checkout differs or the release tag already exists"
         required: false
         type: string
+      source-commit:
+        description: "Optional earlier main commit to package; requires a pinned dispatch and allows reusing a matching tag"
+        required: false
+        type: string
       pack-target:
         description: "build.cs target for only the selected package"
         required: false
@@ -38,10 +42,6 @@ on:
         required: false
         type: string
         default: ""
-    secrets:
-      NUGET_ORG_APIKEY:
-        required: true
-
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
@@ -53,21 +53,28 @@ jobs:
     environment: nuget.org
     permissions:
       contents: write
+      id-token: write
     timeout-minutes: 30
     env:
       RELEASE_VERSION: ${{ inputs.version }}
       RELEASE_TAG: ${{ inputs.tag-prefix }}${{ inputs.version }}
       EXPECTED_COMMIT: ${{ inputs.expected-commit }}
+      SOURCE_COMMIT: ${{ inputs.source-commit }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Validate release inputs
+        id: validate
         shell: bash
         run: |
           if [[ ! "$RELEASE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+\.[0-9]+)?$ ]]; then
             echo "Invalid version format. Expected: x.y.z or x.y.z-prerelease.1"
+            exit 1
+          fi
+          if [[ -n "$SOURCE_COMMIT" && ( -z "$EXPECTED_COMMIT" || "$GITHUB_REF" != refs/heads/main ) ]]; then
+            echo "Releasing an earlier commit requires a pinned dispatch from main"
             exit 1
           fi
           if [[ -n "$EXPECTED_COMMIT" ]]; then
@@ -80,9 +87,23 @@ jobs:
               echo "Expected commit $EXPECTED_COMMIT but checked out $actual_commit"
               exit 1
             fi
+            if [[ -n "$SOURCE_COMMIT" ]]; then
+              if [[ ! "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ ]] ||
+                 [[ "$(git cat-file -t "$SOURCE_COMMIT")" != commit ]] ||
+                 ! git merge-base --is-ancestor "$SOURCE_COMMIT" HEAD; then
+                echo "Source commit must be a full SHA on the history of the pinned main commit"
+                exit 1
+              fi
+              git switch --detach "$SOURCE_COMMIT"
+            fi
             if git show-ref --verify --quiet "refs/tags/$RELEASE_TAG"; then
-              echo "Release tag $RELEASE_TAG already exists; refusing to replace it"
-              exit 1
+              tag_commit=$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")
+              if [[ -z "$SOURCE_COMMIT" || "$tag_commit" != "$SOURCE_COMMIT" ]]; then
+                echo "Release tag $RELEASE_TAG already exists; refusing to replace it"
+                exit 1
+              fi
+              echo "Reusing release tag $RELEASE_TAG at $tag_commit"
+              echo "reuse-tag=true" >> "$GITHUB_OUTPUT"
             fi
           fi
 
@@ -102,14 +123,14 @@ jobs:
             git push origin ":refs/tags/$RELEASE_TAG" || true
           fi
 
-      - name: Create and push tag
+      - name: Create local release tag
+        if: steps.validate.outputs.reuse-tag != 'true'
         env:
           PACKAGE: ${{ inputs.package }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "$RELEASE_TAG" -m "Release $PACKAGE $RELEASE_VERSION"
-          git push origin "refs/tags/$RELEASE_TAG"
 
       - name: Pack NuGet package
         # Runs after tagging so MinVer derives the package version from the new tag.
@@ -120,11 +141,22 @@ jobs:
           PACKAGE_FILE: ${{ inputs.product }}/${{ inputs.artifact-directory }}/${{ inputs.package }}.${{ inputs.version }}.nupkg
         run: test -f "$PACKAGE_FILE"
 
+      - name: Log in to NuGet.org
+        id: nuget-login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        with:
+          user: damianh
+
+      - name: Push release tag
+        if: steps.validate.outputs.reuse-tag != 'true'
+        run: git push origin "refs/tags/$RELEASE_TAG"
+
       - name: Push to NuGet.org
         env:
           PACKAGE_FILE: ${{ inputs.product }}/${{ inputs.artifact-directory }}/${{ inputs.package }}.${{ inputs.version }}.nupkg
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: |
-          dotnet nuget push "$PACKAGE_FILE" --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.NUGET_ORG_APIKEY }} --skip-duplicate
+          dotnet nuget push "$PACKAGE_FILE" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"
 
       - name: Upload packages as artifacts
         uses: actions/upload-artifact@v4

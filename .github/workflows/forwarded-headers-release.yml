@@ -11,11 +11,16 @@ on:
         description: 'Full commit SHA to release; fails rather than replacing an existing tag'
         required: false
         type: string
+      source-commit:
+        description: 'Optional earlier main commit to package; requires expected-commit'
+        required: false
+        type: string
 
 jobs:
   release:
     permissions:
       contents: write
+      id-token: write
     uses: ./.github/workflows/release-template.yml
     with:
       product: forwarded-headers
@@ -23,5 +28,4 @@ jobs:
       tag-prefix: fwd-v
       version: ${{ inputs.version }}
       expected-commit: ${{ inputs.expected-commit }}
-    secrets:
-      NUGET_ORG_APIKEY: ${{ secrets.NUGET_ORG_APIKEY }}
+      source-commit: ${{ inputs.source-commit }}
