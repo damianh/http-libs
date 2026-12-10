@@ -15,8 +15,8 @@
     <Description>A parser and serializer for HTTP Structured Field Values (RFC 8941/9651), enabling strongly-typed access to structured headers, trailers, and parameters.</Description>
     <PackageTags>http;structured-fields;rfc8941;rfc9651;structured-headers;parser;serializer</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/damianh/http-lib</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/damianh/http-lib</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/damianh/http-libs</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/damianh/http-libs</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

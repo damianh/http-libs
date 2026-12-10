@@ -2,7 +2,7 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
   <PropertyGroup>
     <!-- Release ContentStore first; advance this floor only when consumers need new contracts. -->
-    <HttpCacheContentStorePackageVersion Condition="'$(HttpCacheContentStorePackageVersion)' == ''">0.1.0</HttpCacheContentStorePackageVersion>
+    <HttpCacheContentStorePackageVersion Condition="'$(HttpCacheContentStorePackageVersion)' == ''">1.0.0</HttpCacheContentStorePackageVersion>
   </PropertyGroup>
 
   <!-- Keep project references for development, but never ship their independently computed
