@@ -52,6 +52,20 @@ theme as [microstack](https://github.com/damianh/microstack).
 See the [authoring and preview guide](https://damianh.github.io/http-libs/docs/contributing/)
 for source locations and link conventions.
 
+## Releasing packages
+
+Dispatch the package's release workflow from `main`. Git tags set package
+versions through MinVer. The shared `release-template.yml` workflow uses
+[NuGet Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
+with a policy for `damianh/http-libs`, workflow file `release-template.yml`, and
+environment `nuget.org`. The policy must allow publishing versions of the
+intended packages.
+
+Set `expected-commit` to the full `main` SHA to pin the dispatch. To package an
+earlier verified commit on `main`, also set `source-commit` to its full SHA. In
+that mode the workflow can reuse an existing version tag only when it points
+to the selected source commit.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
