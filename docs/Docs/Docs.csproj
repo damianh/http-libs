@@ -6,7 +6,7 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Atoll.Middleware" Version="0.12.1" />
-    <PackageReference Include="Atoll.Lagoon" Version="0.12.1" />
+    <PackageReference Include="Atoll.Middleware" Version="0.15.0" />
+    <PackageReference Include="Atoll.Lagoon" Version="0.15.0" />
   </ItemGroup>
 </Project>
