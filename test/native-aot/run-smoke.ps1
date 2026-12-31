@@ -28,7 +28,7 @@ foreach ($consumer in 'ConsoleSmoke', 'AspNetCoreSmoke') {
         $unexpectedWarning = $false
         dotnet publish $project -c Release -f $Framework -r $RuntimeIdentifier --artifacts-path $artifacts -o $publish --tl:off `
             -p:IlcTreatWarningsAsErrors=false -p:TrimmerSingleWarn=false 2>&1 | ForEach-Object {
-                if ($_ -match '\b(?:warning(?: [A-Z]+\d+)?|IL\d{4}):' -and $_ -notmatch $knownHybridWarnings) {
+                if ($_ -match '\b(?:warning(?:\s+[A-Z]+\d+)?|IL\d{4})\s*:' -and $_ -notmatch $knownHybridWarnings) {
                     $unexpectedWarning = $true
                     Write-Host "Unexpected publish warning: $_"
                 } else {
