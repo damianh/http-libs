@@ -1,0 +1,75 @@
+name: native-aot
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - .github/workflows/native-aot.yml
+      - test/native-aot/**
+      - file-distributed-cache/src/**
+      - forwarded-headers/src/**
+      - forward-proxy/src/**
+      - hybrid-cache-handler/src/**
+      - signatures/src/**
+      - structured-field-values/src/**
+      - .editorconfig
+      - Directory.Build.props
+      - Directory.Build.targets
+      - global.json
+  pull_request:
+    paths:
+      - .github/workflows/native-aot.yml
+      - test/native-aot/**
+      - file-distributed-cache/src/**
+      - forwarded-headers/src/**
+      - forward-proxy/src/**
+      - hybrid-cache-handler/src/**
+      - signatures/src/**
+      - structured-field-values/src/**
+      - .editorconfig
+      - Directory.Build.props
+      - Directory.Build.targets
+      - global.json
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  smoke:
+    name: ${{ matrix.rid }} / ${{ matrix.framework }}
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        framework: [net10.0, net11.0]
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Install Linux native toolchain
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang zlib1g-dev
+      - name: Publish and run native smoke apps
+        shell: pwsh
+        env:
+          FRAMEWORK: ${{ matrix.framework }}
+          RUNTIME_IDENTIFIER: ${{ matrix.rid }}
+        run: ./test/native-aot/run-smoke.ps1 -Framework $env:FRAMEWORK -RuntimeIdentifier $env:RUNTIME_IDENTIFIER

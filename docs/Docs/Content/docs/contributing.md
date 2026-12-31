@@ -54,6 +54,34 @@ The [conformance harness](/docs/hybrid-cache-handler/conformance/) additionally
 requires Node.js 22+, npm, and Git; those are not requirements for building
 the documentation site.
 
+### Native AOT smoke tests
+
+The Native AOT workflow publishes and runs two consumer apps on `net10.0` and
+`net11.0`, on Linux x64 and Windows x64. The console app checks the distributed
+file cache, HTTP cache and filesystem content store, structured-field parsing
+and mapping, and HTTP signatures. The ASP.NET Core app checks forwarded headers
+and the forward proxy over loopback. The apps need no cloud accounts or external
+services. These scenarios do not certify every API or the cloud content stores.
+
+To run the same checks locally, install PowerShell 7, the .NET SDKs above, and
+the [platform's Native AOT prerequisites](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites).
+On Windows, that includes the Visual Studio **Desktop development with C++**
+workload. From the repository root:
+
+```powershell
+# Windows x64
+pwsh -File ./test/native-aot/run-smoke.ps1 -Framework net11.0 -RuntimeIdentifier win-x64
+# Linux x64 (run on Linux)
+pwsh -File ./test/native-aot/run-smoke.ps1 -Framework net11.0 -RuntimeIdentifier linux-x64
+```
+
+Use `-Framework net10.0` for the other target. The script runs the native
+binaries, not `dotnet run`, and fails on unexpected publish warnings or failed
+assertions. It reports but allows the specific warnings from HybridCache's
+[upstream reflection-based JSON fallback](https://github.com/dotnet/extensions/issues/5624).
+The console check verifies that a fresh HTTP cache reads metadata and the
+response body from disk with reflection-based JSON disabled.
+
 ## Documentation sources of truth
 
 Detailed documentation lives in
