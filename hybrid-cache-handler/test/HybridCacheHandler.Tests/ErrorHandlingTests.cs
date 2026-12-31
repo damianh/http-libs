@@ -1,8 +1,10 @@
 // Copyright (c) Damian Hickey. All rights reserved.
 // See LICENSE in the project root for license information.
 
+using System.Buffers;
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text.Json;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.DependencyInjection;
 using Nito.AsyncEx;
@@ -13,6 +15,41 @@ public class ErrorHandlingTests
 {
     private const string TestUrl = "https://example.com/resource";
     private readonly Ct _ct = TestContext.Current.CancellationToken;
+
+    [Fact]
+    public void Aot_metadata_serializer_interoperates_with_default_json()
+    {
+        var entry = new CachedHttpEntry
+        {
+            Variants =
+            [
+                new CachedHttpMetadata
+                {
+                    StatusCode = 200,
+                    ContentKey = "cached-key",
+                    ContentLength = 42,
+                    Headers = new() { ["Vary"] = ["Accept-Encoding"] },
+                    ContentHeaders = new(),
+                    CachedAt = DateTimeOffset.UnixEpoch,
+                }
+            ],
+        };
+        var serializer = new CachedHttpEntrySerializer();
+        var legacyPayload = new ReadOnlySequence<byte>(JsonSerializer.SerializeToUtf8Bytes(entry));
+        var restored = serializer.Deserialize(legacyPayload);
+        Assert.NotNull(restored);
+        restored.Variants.Single().Headers["Vary"].ShouldBe(["Accept-Encoding"]);
+
+        var buffer = new ArrayBufferWriter<byte>();
+        serializer.Serialize(restored, buffer);
+        var defaultRead = JsonSerializer.Deserialize<CachedHttpEntry>(buffer.WrittenSpan);
+        Assert.NotNull(defaultRead);
+        defaultRead.Variants.Single().ContentKey.ShouldBe("cached-key");
+
+        buffer.Clear();
+        serializer.Serialize(null, buffer);
+        serializer.Deserialize(new ReadOnlySequence<byte>(buffer.WrittenMemory)).ShouldBeNull();
+    }
 
     [Fact]
     public async Task Serialization_failure_handled_gracefully()

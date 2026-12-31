@@ -3,6 +3,7 @@
 
 using DamianH.Http.HybridCacheHandler;
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -84,6 +85,10 @@ public static class ServiceCollectionExtensions
                 // to avoid OverflowException when MaxCacheableContentSize is long.MaxValue ("unlimited").
                 options.MaximumPayloadBytes = Math.Min(previewOptions.MaxCacheableContentSize, int.MaxValue);
             });
+            if (!JsonSerializer.IsReflectionEnabledByDefault)
+            {
+                serviceCollection.TryAddSingleton<IHybridCacheSerializer<CachedHttpEntry?>, CachedHttpEntrySerializer>();
+            }
             serviceCollection.AddTransient<HttpHybridCacheHandler>();
             serviceCollection.AddOptions<HttpHybridCacheHandlerOptions>()
                 .Configure(options => ApplyPreviewOptions(options, previewOptions));
