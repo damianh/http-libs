@@ -98,6 +98,16 @@ its executable behavioral coverage.
 The [RFC conformance matrix](/docs/hybrid-cache-handler/conformance/) also
 exercises all three implementations in default HybridCache and filesystem modes.
 
+## Native AOT
+
+When reflection-based JSON serialization is disabled, the handler uses a
+source-generated serializer for its cache metadata. The
+[Native AOT smoke tests](/docs/contributing/#native-aot-smoke-tests) read a
+cached response from disk through a fresh service provider on .NET 10 and 11.
+Publish can still report
+[warnings from the upstream HybridCache fallback](https://github.com/dotnet/extensions/issues/5624).
+The smoke tests do not validate the Azure, S3, or Google Cloud Storage providers.
+
 ## Package dependency floor
 
 Development ContentStore prereleases can sort below the minimum version required

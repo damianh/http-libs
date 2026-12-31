@@ -17,7 +17,7 @@ internal static class ListMapperFactory
         return list =>
         {
             var instance = new T();
-            var elements = new List<object>();
+            var elements = config.CreateList(list.Count);
 
             foreach (var member in list.Members)
             {
@@ -42,8 +42,7 @@ internal static class ListMapperFactory
                 }
             }
 
-            var typedList = CreateTypedReadOnlyList(config.ElementClrType, elements);
-            config.Setter(instance, typedList);
+            config.Setter(instance, elements);
             return instance;
         };
     }
@@ -75,14 +74,5 @@ internal static class ListMapperFactory
 
             return list;
         };
-    }
-
-    private static object CreateTypedReadOnlyList(Type elementType, List<object> elements)
-    {
-        var listType = typeof(List<>).MakeGenericType(elementType);
-        var list = (System.Collections.IList)Activator.CreateInstance(listType)!;
-        foreach (var e in elements)
-            list.Add(e);
-        return list;
     }
 }

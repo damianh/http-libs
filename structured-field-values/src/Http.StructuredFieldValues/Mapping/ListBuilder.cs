@@ -1,6 +1,7 @@
 // Copyright (c) Duende Software. All rights reserved.
 // See LICENSE in the project root for license information.
 
+using System.Collections;
 using System.Linq.Expressions;
 
 namespace DamianH.Http.StructuredFieldValues.Mapping;
@@ -24,7 +25,7 @@ public sealed class ListBuilder<T> where T : class, new()
         var kind = ItemTypeResolver.Resolve(typeof(TElement), type);
         ElementConfig = new ListElementConfig<T>(
             v => getter(v), (instance, value) => setter(instance, (IReadOnlyList<TElement>)value!),
-            kind, typeof(TElement));
+            kind, typeof(TElement), static capacity => new List<TElement>(capacity));
         return this;
     }
 
@@ -40,7 +41,7 @@ public sealed class ListBuilder<T> where T : class, new()
         var (getter, setter) = PropertyAccessor.Compile(property);
         ElementConfig = new ListElementConfig<T>(
             v => getter(v), (instance, value) => setter(instance, (IReadOnlyList<TElement>)value!),
-            default, typeof(TElement),
+            default, typeof(TElement), static capacity => new List<TElement>(capacity),
             item => elementMapper.ParseItem(item),
             value => elementMapper.SerializeItem((TElement)value));
         return this;
@@ -58,6 +59,7 @@ internal sealed class ListElementConfig<T>(
     Action<T, object?> setter,
     ValueKind elementKind,
     Type elementClrType,
+    Func<int, IList> createList,
     Func<StructuredFieldItem, object>? nestedParse = null,
     Func<object, StructuredFieldItem>? nestedSerialize = null)
 {
@@ -65,6 +67,7 @@ internal sealed class ListElementConfig<T>(
     internal Action<T, object?> Setter { get; } = setter;
     internal ValueKind ElementKind { get; } = elementKind;
     internal Type ElementClrType { get; } = elementClrType;
+    internal Func<int, IList> CreateList { get; } = createList;
     internal Func<StructuredFieldItem, object>? NestedItemParseDelegate { get; } = nestedParse;
     internal Func<object, StructuredFieldItem>? NestedItemSerializeDelegate { get; } = nestedSerialize;
     internal bool IsNestedItem => NestedItemParseDelegate != null;

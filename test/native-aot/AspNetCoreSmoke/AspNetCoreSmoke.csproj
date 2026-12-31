@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework />
+    <TargetFrameworks>$(LibraryTargetFrameworks)</TargetFrameworks>
+    <PublishAot>true</PublishAot>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\forwarded-headers\src\Http.ForwardedHeaders\Http.ForwardedHeaders.csproj" />
+    <ProjectReference Include="..\..\..\forward-proxy\src\Http.ForwardProxy\Http.ForwardProxy.csproj" />
+  </ItemGroup>
+</Project>

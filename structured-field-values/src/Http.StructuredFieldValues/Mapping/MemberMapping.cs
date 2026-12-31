@@ -1,6 +1,8 @@
 // Copyright (c) Duende Software. All rights reserved.
 // See LICENSE in the project root for license information.
 
+using System.Collections;
+
 namespace DamianH.Http.StructuredFieldValues.Mapping;
 
 /// <summary>
@@ -62,26 +64,30 @@ internal sealed class MemberMapping<T>
 /// </summary>
 internal sealed class InnerListConfig
 {
-    internal InnerListConfig(ValueKind elementKind, Type elementClrType)
+    internal InnerListConfig(ValueKind elementKind, Type elementClrType, Func<int, IList> createList)
     {
         ElementKind = elementKind;
         ElementClrType = elementClrType;
+        CreateList = createList;
         NestedItemParseDelegate = null;
         NestedItemSerializeDelegate = null;
     }
 
     internal InnerListConfig(
         Type elementClrType,
+        Func<int, IList> createList,
         Func<StructuredFieldItem, object> nestedParse,
         Func<object, StructuredFieldItem> nestedSerialize)
     {
         ElementClrType = elementClrType;
+        CreateList = createList;
         NestedItemParseDelegate = nestedParse;
         NestedItemSerializeDelegate = nestedSerialize;
     }
 
     internal ValueKind ElementKind { get; }
     internal Type ElementClrType { get; }
+    internal Func<int, IList> CreateList { get; }
 
     /// <summary>
     /// When set, each element is a nested structured item handled by this delegate.
