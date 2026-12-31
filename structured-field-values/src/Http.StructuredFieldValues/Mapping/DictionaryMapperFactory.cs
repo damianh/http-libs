@@ -97,29 +97,15 @@ internal static class DictionaryMapperFactory
         var config = member.InnerList!;
         var innerList = dictMember.InnerList;
 
-        if (config.IsNestedItem)
+        var elements = config.CreateList(innerList.Count);
+        foreach (var item in innerList.Items)
         {
-            // Nested structured items: each element mapped by nested item mapper
-            var elements = innerList.Items
-                .Select(item => config.NestedItemParseDelegate!(item))
-                .ToList();
-
-            // Build a typed IReadOnlyList<TElement> by reflection
-            var typedList = CreateTypedReadOnlyList(config.ElementClrType, elements);
-            member.Setter(instance, typedList);
+            elements.Add(config.IsNestedItem
+                ? config.NestedItemParseDelegate!(item)
+                : ItemTypeResolver.ExtractValue(config.ElementKind, item.Value, config.ElementClrType,
+                    $"inner list element in '{member.Key}'"));
         }
-        else
-        {
-            // Primitive or token elements
-            var elements = innerList.Items
-                .Select(item =>
-                    ItemTypeResolver.ExtractValue(config.ElementKind, item.Value, config.ElementClrType,
-                        $"inner list element in '{member.Key}'"))
-                .ToList();
-
-            var typedList = CreateTypedReadOnlyList(config.ElementClrType, elements);
-            member.Setter(instance, typedList);
-        }
+        member.Setter(instance, elements);
     }
 
     private static StructuredFieldMember SerializeInnerListMember<T>(MemberMapping<T> member, object rawValue)
@@ -138,15 +124,5 @@ internal static class DictionaryMapperFactory
         }
 
         return StructuredFieldMember.FromInnerList(innerList);
-    }
-
-    private static object CreateTypedReadOnlyList(Type elementType, System.Collections.IList elements)
-    {
-        // Build a List<T> and cast to IReadOnlyList<T>
-        var listType = typeof(List<>).MakeGenericType(elementType);
-        var list = (System.Collections.IList)Activator.CreateInstance(listType)!;
-        foreach (var e in elements)
-            list.Add(e);
-        return list;
     }
 }

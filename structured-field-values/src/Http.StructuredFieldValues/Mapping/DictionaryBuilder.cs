@@ -50,7 +50,7 @@ public sealed class DictionaryBuilder<T> where T : class, new()
         _members.Add(new MemberMapping<T>(
             key, v => getter(v), (instance, value) => setter(instance, (IReadOnlyList<TElement>?)value),
             kind, isRequired, typeof(IReadOnlyList<TElement>),
-            new InnerListConfig(kind, typeof(TElement))));
+            new InnerListConfig(kind, typeof(TElement), static capacity => new List<TElement>(capacity))));
         _keys.Add(key);
         return this;
     }
@@ -72,7 +72,7 @@ public sealed class DictionaryBuilder<T> where T : class, new()
             key, v => getter(v), (instance, value) => setter(instance, (IReadOnlyList<TElement>?)value),
             default, isRequired, typeof(IReadOnlyList<TElement>),
             new InnerListConfig(
-                typeof(TElement),
+                typeof(TElement), static capacity => new List<TElement>(capacity),
                 item => elementMapper.ParseItem(item),
                 value => elementMapper.SerializeItem((TElement)value))));
         _keys.Add(key);
