@@ -37,13 +37,13 @@ public class ErrorHandlingTests
         var serializer = new CachedHttpEntrySerializer();
         var legacyPayload = new ReadOnlySequence<byte>(JsonSerializer.SerializeToUtf8Bytes(entry));
         var restored = serializer.Deserialize(legacyPayload);
-        Assert.NotNull(restored);
+        restored.ShouldNotBeNull();
         restored.Variants.Single().Headers["Vary"].ShouldBe(["Accept-Encoding"]);
 
         var buffer = new ArrayBufferWriter<byte>();
         serializer.Serialize(restored, buffer);
         var defaultRead = JsonSerializer.Deserialize<CachedHttpEntry>(buffer.WrittenSpan);
-        Assert.NotNull(defaultRead);
+        defaultRead.ShouldNotBeNull();
         defaultRead.Variants.Single().ContentKey.ShouldBe("cached-key");
 
         buffer.Clear();
